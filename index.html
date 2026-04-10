@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TimeTrack</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TimeTrack">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#7c6fea">
+  <meta name="description" content="Registo de horas e gestão de clientes">
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Apple Touch Icons -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+
+  <!-- Apple Splash Screens -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <style>
+    :root {
+      --purple: #7c6fea;
+      --purple-dark: #534AB7;
+      --purple-light: #EEEDFE;
+      --green: #1D9E75;
+      --green-light: #EAF3DE;
+      --blue-light: #E6F1FB;
+      --blue: #378ADD;
+      --amber: #BA7517;
+      --amber-light: #FAEEDA;
+      --red: #E24B4A;
+      --border: rgba(0,0,0,0.1);
+      --bg: #f5f4f0;
+      --bg-card: #ffffff;
+      --bg-input: #f0ede8;
+      --text: #1a1a18;
+      --text-muted: #6b6a65;
+      --text-hint: #9b9a96;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --border: rgba(255,255,255,0.1);
+        --bg: #1a1918;
+        --bg-card: #242320;
+        --bg-input: #2e2d2a;
+        --text: #f0ede8;
+        --text-muted: #9b9a96;
+        --text-hint: #6b6a65;
+        --purple-light: #2a2560;
+        --green-light: #0d3d2a;
+        --blue-light: #0c2440;
+        --amber-light: #3d2a08;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: calc(70px + var(--safe-bottom));
+      padding-top: var(--safe-top);
+    }
+
+    /* Top Header */
+    .header {
+      background: var(--bg-card);
+      border-bottom: 0.5px solid var(--border);
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .logo-dot {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      background: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 14px; font-weight: 700;
+    }
+    .header-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .header-sel {
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border);
+      padding: 12px;
+    }
+    .stat-icon {
+      width: 26px; height: 26px;
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 6px;
+    }
+    .stat-val { font-size: 20px; font-weight: 600; margin-bottom: 2px; }
+    .stat-lbl { font-size: 11px; color: var(--text-muted); }
+
+    /* Page content */
+    .page { display: none; padding: 0 16px 16px; }
+    .page.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Calendar */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .cal-nav {
+      width: 32px; height: 32px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .cal-month { font-size: 15px; font-weight: 600; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+    .cal-dow {
+      text-align: center; font-size: 10px;
+      color: var(--text-hint); padding: 4px 0; font-weight: 500;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day:active { opacity: 0.7; }
+    .cal-day.today { background: var(--purple); color: #fff; font-weight: 600; }
+    .cal-day.selected { background: var(--purple-dark); color: #fff; }
+    .cal-day.other-month { color: var(--text-hint); }
+    .cal-day.has-record::after {
+      content: ''; width: 4px; height: 4px;
+      border-radius: 50%; background: var(--green);
+      position: absolute; bottom: 3px;
+    }
+    .cal-day.today.has-record::after,
+    .cal-day.selected.has-record::after { background: #fff; }
+
+    /* Form */
+    .fg { margin-bottom: 12px; }
+    .flbl {
+      font-size: 11px; color: var(--text-muted);
+      margin-bottom: 5px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .fi {
+      width: 100%;
+      padding: 10px 12px;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      background: var(--bg-input);
+      color: var(--text);
+      -webkit-appearance: none;
+    }
+    .fi:focus { outline: none; border-color: var(--purple); }
+    .fr2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .calc-row {
+      display: flex; justify-content: space-between;
+      align-items: center; padding: 10px 0;
+      border-top: 0.5px solid var(--border); font-size: 14px;
+    }
+    .calc-row:first-child { border-top: none; }
+    .calc-label { color: var(--text-muted); }
+    .calc-val { font-weight: 600; }
+    .btn-save {
+      width: 100%; padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--purple); color: #fff;
+      border: none; font-size: 16px; font-weight: 600;
+      cursor: pointer; margin-top: 10px;
+      transition: opacity 0.15s;
+    }
+    .btn-save:active { opacity: 0.8; }
+
+    /* Records table */
+    .rec-item {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+      gap: 8px;
+    }
+    .rec-item:last-child { border-bottom: none; }
+    .rec-left { display: flex; flex-direction: column; gap: 3px; }
+    .rec-date { font-weight: 500; font-size: 13px; }
+    .rec-meta { color: var(--text-muted); font-size: 12px; }
+    .rec-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+    .badge {
+      display: inline-block; padding: 2px 8px;
+      border-radius: 20px; font-size: 11px; font-weight: 500;
+      background: var(--green-light); color: var(--green);
+    }
+    .rec-value { font-weight: 600; color: var(--purple); font-size: 13px; }
+    .btn-del {
+      background: transparent; border: none;
+      color: var(--text-hint); font-size: 18px;
+      padding: 4px; cursor: pointer; flex-shrink: 0;
+    }
+    .client-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 7px; border-radius: 20px;
+      font-size: 11px; font-weight: 500;
+    }
+    .client-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Clients page */
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .add-row .fi { flex: 1; }
+    .color-pick {
+      width: 42px; height: 42px;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px; cursor: pointer;
+      background: var(--bg-input);
+    }
+    .btn-add {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--purple); color: #fff;
+      border: none; font-size: 14px; font-weight: 500;
+      cursor: pointer; white-space: nowrap;
+    }
+    .client-item {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border);
+      background: var(--bg-input);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .client-info { display: flex; align-items: center; gap: 10px; }
+    .client-dot-lg { width: 12px; height: 12px; border-radius: 50%; }
+    .client-hours { font-size: 12px; color: var(--text-muted); }
+
+    /* Reports */
+    .filter-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .filter-row .fi { width: auto; flex: 1; min-width: 80px; font-size: 13px; padding: 8px 10px; }
+    .rstat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .rstat {
+      background: var(--bg-input);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+    .rstat-lbl { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+    .rstat-val { font-size: 16px; font-weight: 600; }
+    .chart-wrap { position: relative; width: 100%; height: 180px; margin-bottom: 4px; }
+    .client-rep-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0; border-bottom: 0.5px solid var(--border);
+      font-size: 13px;
+    }
+    .client-rep-row:last-child { border-bottom: none; }
+    .bar-outer { height: 5px; background: var(--bg-input); border-radius: 3px; margin-top: 3px; }
+    .bar-inner { height: 5px; border-radius: 3px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-export {
+      flex: 1; padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 0.5px solid var(--border);
+      background: var(--bg-input); color: var(--text);
+      font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .btn-export.pdf { background: var(--red); color: #fff; border-color: transparent; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--bg-card);
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 100;
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 10px 0;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 10px; gap: 4px;
+      transition: color 0.15s;
+    }
+    .nav-item.active { color: var(--purple); }
+    .nav-item svg { width: 22px; height: 22px; }
+
+    .empty-state {
+      text-align: center; padding: 2rem;
+      color: var(--text-muted); font-size: 14px; line-height: 1.6;
+    }
+
+    /* Install banner */
+    .install-banner {
+      display: none;
+      background: var(--purple);
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .btn-install {
+      background: #fff; color: var(--purple);
+      border: none; border-radius: 20px;
+      padding: 6px 14px; font-size: 13px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn-banner-close {
+      background: transparent; border: none;
+      color: #fff; font-size: 20px; cursor: pointer; padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Install Banner (Android) -->
+<div class="install-banner" id="installBanner">
+  <span id="lbl-installMsg">Instala o TimeTrack no teu telemóvel!</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="btn-install" id="btnInstall">Instalar</button>
+    <button class="btn-banner-close" onclick="document.getElementById('installBanner').classList.remove('show')">×</button>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-logo">
+    <div class="logo-dot">T</div>
+    TimeTrack
+  </div>
+  <div class="header-controls">
+    <select class="header-sel" id="langSel">
+      <option value="pt">🇧🇷 PT</option>
+      <option value="en">🇬🇧 EN</option>
+      <option value="es">🇪🇸 ES</option>
+      <option value="fr">🇫🇷 FR</option>
+    </select>
+    <select class="header-sel" id="currSel">
+      <option value="EUR">€</option>
+      <option value="BRL">R$</option>
+      <option value="USD">$</option>
+    </select>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:var(--purple-light)">
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="#7c6fea" stroke-width="1.5"/><path d="M8 5v3.5l2 1.5" stroke="#7c6fea" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="stat-val" id="statHours">00:00</div>
+    <div class="stat-lbl" id="lbl-statH">Total horas (mês)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:var(--green-light)">
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M8 2v12M5 5h4.5a2 2 0 010 4H5M5 9h5a2 2 0 010 4H5" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="stat-val" id="statEarnings">€0,00</div>
+    <div class="stat-lbl" id="lbl-statE">Ganhos (mês)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:var(--blue-light)">
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" stroke="#378ADD" stroke-width="1.5"/><path d="M5 2v2M11 2v2M2 7h12" stroke="#378ADD" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="stat-val" id="statDays">0</div>
+    <div class="stat-lbl" id="lbl-statD">Dias trabalhados</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:var(--amber-light)">
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M2 12L6 7l3 4 2-3 3 4" stroke="#BA7517" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="stat-val" id="statAvg">0h</div>
+    <div class="stat-lbl" id="lbl-statA">Média diária</div>
+  </div>
+</div>
+
+<!-- PAGE: Calendar -->
+<div class="page active" id="page-calendar">
+  <div class="card">
+    <div class="cal-header">
+      <button class="cal-nav" id="prevMonth">‹</button>
+      <div class="cal-month" id="calMonth"></div>
+      <button class="cal-nav" id="nextMonth">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" id="lbl-formTitle">Novo registo</div>
+    <div class="fg"><div class="flbl" id="lbl-fDate">Data</div><input type="date" class="fi" id="recDate"></div>
+    <div class="fg fr2">
+      <div><div class="flbl" id="lbl-fStart">Início</div><input type="time" class="fi" id="recStart" value="09:00"></div>
+      <div><div class="flbl" id="lbl-fEnd">Fim</div><input type="time" class="fi" id="recEnd" value="17:00"></div>
+    </div>
+    <div class="fg">
+      <div class="flbl"><span id="lbl-fRate">Taxa hora</span> (<span id="currLbl">€</span>)</div>
+      <input type="number" class="fi" id="recRate" value="50" min="0" step="0.5" inputmode="decimal">
+    </div>
+    <div class="fg">
+      <div class="flbl" id="lbl-fClient">Cliente</div>
+      <select class="fi" id="recClient"><option value="">—</option></select>
+    </div>
+    <div class="fg">
+      <div class="flbl" id="lbl-fDesc">Descrição</div>
+      <input type="text" class="fi" id="recDesc" placeholder="O que foi feito...">
+    </div>
+    <div class="calc-row">
+      <span class="calc-label" id="lbl-calcH">Horas trabalhadas</span>
+      <span class="calc-val" id="calcHours">8h 00m</span>
+    </div>
+    <div class="calc-row">
+      <span class="calc-label" id="lbl-calcA">Valor a receber</span>
+      <span class="calc-val" id="calcAmount" style="color:var(--purple)">€400,00</span>
+    </div>
+    <button class="btn-save" id="btnSave">Guardar registo</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="card-title" style="margin:0" id="lbl-recTitle">Registos do mês</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-export" onclick="exportCSV()" id="lbl-btnExcel">Excel</button>
+        <button class="btn-export pdf" onclick="exportPDF()" id="lbl-btnPDF">PDF</button>
+      </div>
+    </div>
+    <div id="recordsList"></div>
+  </div>
+</div>
+
+<!-- PAGE: Clients -->
+<div class="page" id="page-clients">
+  <div class="card">
+    <div class="card-title" id="lbl-clientsTitle">Gerir clientes</div>
+    <div class="add-row">
+      <input type="text" class="fi" id="newClientName" placeholder="Nome do cliente">
+      <input type="color" class="color-pick" id="newClientColor" value="#7c6fea">
+      <button class="btn-add" id="btnAddClient" onclick="addClient()">+ Add</button>
+    </div>
+    <div id="clientList"></div>
+  </div>
+</div>
+
+<!-- PAGE: Reports -->
+<div class="page" id="page-reports">
+  <div class="filter-row">
+    <select class="fi" id="repYear" style="flex:0 0 80px"></select>
+    <select class="fi" id="repMonth"></select>
+    <select class="fi" id="repPeriod" style="flex:0 0 100px">
+      <option value="month">Este mês</option>
+      <option value="year">Este ano</option>
+    </select>
+  </div>
+  <div class="filter-row" style="margin-top:-6px">
+    <select class="fi" id="repClient"></select>
+  </div>
+  <div class="rstat-grid">
+    <div class="rstat"><div class="rstat-lbl" id="lbl-repH">Horas</div><div class="rstat-val" id="repH">0h</div></div>
+    <div class="rstat"><div class="rstat-lbl" id="lbl-repE">Ganhos</div><div class="rstat-val" id="repE">€0</div></div>
+    <div class="rstat"><div class="rstat-lbl" id="lbl-repD">Dias</div><div class="rstat-val" id="repD">0</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" id="lbl-chartH">Horas por período</div>
+    <div class="chart-wrap"><canvas id="chartHours" role="img" aria-label="Horas por período">Horas trabalhadas</canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title" id="lbl-chartE">Ganhos por período</div>
+    <div class="chart-wrap"><canvas id="chartEarnings" role="img" aria-label="Ganhos">Ganhos</canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title" id="lbl-chartC">Horas por cliente</div>
+    <div id="clientReportTable"></div>
+  </div>
+  <div class="card">
+    <div class="card-title" id="lbl-chartTop">Dias mais produtivos</div>
+    <div class="chart-wrap" id="topDaysWrap" style="height:180px"><canvas id="chartTopDays" role="img" aria-label="Top dias">Top dias</canvas></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-export" onclick="exportCSV()" id="lbl-repExcel">Excel</button>
+    <button class="btn-export pdf" onclick="exportPDF()" id="lbl-repPDF">PDF</button>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <div class="nav-item active" id="nav-calendar" onclick="switchPage('calendar',this)">
+    <svg fill="none" viewBox="0 0 22 22"><rect x="2" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M7 2v4M15 2v4M2 10h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span id="lbl-tabCal">Calendário</span>
+  </div>
+  <div class="nav-item" id="nav-clients" onclick="switchPage('clients',this)">
+    <svg fill="none" viewBox="0 0 22 22"><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M2 19c0-3.866 3.134-7 7-7h2c3.866 0 7 3.134 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M16 3v6M13 6h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span id="lbl-tabCli">Clientes</span>
+  </div>
+  <div class="nav-item" id="nav-reports" onclick="switchPage('reports',this)">
+    <svg fill="none" viewBox="0 0 22 22"><path d="M4 16l4-5 4 4 3-4 4 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="2" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span id="lbl-tabRep">Relatórios</span>
+  </div>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const I18N={
+  pt:{tabCal:'Calendário',tabCli:'Clientes',tabRep:'Relatórios',statH:'Total horas (mês)',statE:'Ganhos (mês)',statD:'Dias trabalhados',statA:'Média diária',formTitle:'Novo registo',fDate:'Data',fStart:'Início',fEnd:'Fim',fRate:'Taxa hora',fClient:'Cliente',fDesc:'Descrição',noClient:'Sem cliente',calcH:'Horas trabalhadas',calcA:'Valor a receber',btnSave:'Guardar registo',recTitle:'Registos do mês',btnExcel:'Excel',btnPDF:'PDF',clientsTitle:'Gerir clientes',btnAdd:'+ Adicionar',repH:'Horas',repE:'Ganhos',repD:'Dias',chartH:'Horas por período',chartE:'Ganhos por período',chartC:'Horas por cliente',chartTop:'Dias mais produtivos',periodMonth:'Este mês',periodYear:'Este ano',allClients:'Todos os clientes',noRec:'Sem registos neste período.',noClients:'Nenhum cliente criado.',months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],dows:['D','S','T','Q','Q','S','S'],thDate:'Data',thClient:'Cliente',thValue:'Valor',descPH:'O que foi feito...',installMsg:'Instala o TimeTrack no teu telemóvel!'},
+  en:{tabCal:'Calendar',tabCli:'Clients',tabRep:'Reports',statH:'Total hours (month)',statE:'Earnings (month)',statD:'Days worked',statA:'Daily average',formTitle:'New record',fDate:'Date',fStart:'Start',fEnd:'End',fRate:'Hourly rate',fClient:'Client',fDesc:'Description',noClient:'No client',calcH:'Hours worked',calcA:'Amount due',btnSave:'Save record',recTitle:'Month records',btnExcel:'Excel',btnPDF:'PDF',clientsTitle:'Manage clients',btnAdd:'+ Add',repH:'Hours',repE:'Earnings',repD:'Days',chartH:'Hours per period',chartE:'Earnings per period',chartC:'Hours per client',chartTop:'Most productive days',periodMonth:'This month',periodYear:'This year',allClients:'All clients',noRec:'No records this period.',noClients:'No clients created.',months:['January','February','March','April','May','June','July','August','September','October','November','December'],dows:['S','M','T','W','T','F','S'],thDate:'Date',thClient:'Client',thValue:'Value',descPH:'What was done...',installMsg:'Install TimeTrack on your phone!'},
+  es:{tabCal:'Calendario',tabCli:'Clientes',tabRep:'Informes',statH:'Total horas (mes)',statE:'Ganancias (mes)',statD:'Días trabajados',statA:'Media diaria',formTitle:'Nuevo registro',fDate:'Fecha',fStart:'Inicio',fEnd:'Fin',fRate:'Tarifa hora',fClient:'Cliente',fDesc:'Descripción',noClient:'Sin cliente',calcH:'Horas trabajadas',calcA:'Importe a cobrar',btnSave:'Guardar registro',recTitle:'Registros del mes',btnExcel:'Excel',btnPDF:'PDF',clientsTitle:'Gestionar clientes',btnAdd:'+ Añadir',repH:'Horas',repE:'Ganancias',repD:'Días',chartH:'Horas por período',chartE:'Ganancias por período',chartC:'Horas por cliente',chartTop:'Días más productivos',periodMonth:'Este mes',periodYear:'Este año',allClients:'Todos los clientes',noRec:'Sin registros este período.',noClients:'No hay clientes.',months:['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],dows:['D','L','M','X','J','V','S'],thDate:'Fecha',thClient:'Cliente',thValue:'Valor',descPH:'¿Qué se hizo...',installMsg:'¡Instala TimeTrack en tu móvil!'},
+  fr:{tabCal:'Calendrier',tabCli:'Clients',tabRep:'Rapports',statH:'Total heures (mois)',statE:'Gains (mois)',statD:'Jours travaillés',statA:'Moyenne journalière',formTitle:'Nouvel enregistrement',fDate:'Date',fStart:'Début',fEnd:'Fin',fRate:'Taux horaire',fClient:'Client',fDesc:'Description',noClient:'Sans client',calcH:'Heures travaillées',calcA:'Montant dû',btnSave:'Enregistrer',recTitle:'Enregistrements du mois',btnExcel:'Excel',btnPDF:'PDF',clientsTitle:'Gérer les clients',btnAdd:'+ Ajouter',repH:'Heures',repE:'Gains',repD:'Jours',chartH:'Heures par période',chartE:'Gains par période',chartC:'Heures par client',chartTop:'Jours les plus productifs',periodMonth:'Ce mois',periodYear:'Cette année',allClients:'Tous les clients',noRec:'Aucun enregistrement.',noClients:'Aucun client créé.',months:['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'],dows:['D','L','M','M','J','V','S'],thDate:'Date',thClient:'Client',thValue:'Valeur',descPH:'Ce qui a été fait...',installMsg:'Installez TimeTrack sur votre téléphone!'}
+};
+const CURR_SYM={EUR:'€',BRL:'R$',USD:'$'};
+let lang='pt', curr='EUR';
+let records=[], clients=[];
+try{records=JSON.parse(localStorage.getItem('tt_records')||'[]');}catch(e){}
+try{clients=JSON.parse(localStorage.getItem('tt_clients')||'[]');}catch(e){}
+let viewYear=2026, viewMonth=new Date().getMonth(), selDate=today();
+let chartH=null, chartE=null, chartD=null;
+
+function today(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function fmt(n){return n.toFixed(2).replace('.',',');}
+function fmtC(n){return CURR_SYM[curr]+fmt(n);}
+function parseT(t){const[h,m]=t.split(':').map(Number);return h+m/60;}
+function calcHours(s,e){let d=parseT(e)-parseT(s);if(d<0)d+=24;return d;}
+function hhmm(h){const hh=Math.floor(h),mm=Math.round((h-hh)*60);return `${hh}h ${p2(mm)}m`;}
+function T(k){return I18N[lang][k]||k;}
+function save(){try{localStorage.setItem('tt_records',JSON.stringify(records));localStorage.setItem('tt_clients',JSON.stringify(clients));}catch(e){}}
+function clientById(id){return clients.find(c=>c.id===id);}
+function clientColor(id){const c=clientById(id);return c?c.color:'#888780';}
+function clientName(id){const c=clientById(id);return c?c.name:T('noClient');}
+
+function applyLang(){
+  const L=I18N[lang];
+  document.getElementById('lbl-tabCal').textContent=L.tabCal;
+  document.getElementById('lbl-tabCli').textContent=L.tabCli;
+  document.getElementById('lbl-tabRep').textContent=L.tabRep;
+  document.getElementById('lbl-statH').textContent=L.statH;
+  document.getElementById('lbl-statE').textContent=L.statE;
+  document.getElementById('lbl-statD').textContent=L.statD;
+  document.getElementById('lbl-statA').textContent=L.statA;
+  document.getElementById('lbl-formTitle').textContent=L.formTitle;
+  document.getElementById('lbl-fDate').textContent=L.fDate;
+  document.getElementById('lbl-fStart').textContent=L.fStart;
+  document.getElementById('lbl-fEnd').textContent=L.fEnd;
+  document.getElementById('lbl-fRate').textContent=L.fRate;
+  document.getElementById('lbl-fClient').textContent=L.fClient;
+  document.getElementById('lbl-fDesc').textContent=L.fDesc;
+  document.getElementById('lbl-calcH').textContent=L.calcH;
+  document.getElementById('lbl-calcA').textContent=L.calcA;
+  document.getElementById('btnSave').textContent=L.btnSave;
+  document.getElementById('lbl-recTitle').textContent=L.recTitle;
+  document.getElementById('lbl-btnExcel').textContent=L.btnExcel;
+  document.getElementById('lbl-btnPDF').textContent=L.btnPDF;
+  document.getElementById('lbl-clientsTitle').textContent=L.clientsTitle;
+  document.getElementById('btnAddClient').textContent=L.btnAdd;
+  document.getElementById('lbl-repH').textContent=L.repH;
+  document.getElementById('lbl-repE').textContent=L.repE;
+  document.getElementById('lbl-repD').textContent=L.repD;
+  document.getElementById('lbl-chartH').textContent=L.chartH;
+  document.getElementById('lbl-chartE').textContent=L.chartE;
+  document.getElementById('lbl-chartC').textContent=L.chartC;
+  document.getElementById('lbl-chartTop').textContent=L.chartTop;
+  document.getElementById('lbl-repExcel').textContent=L.btnExcel;
+  document.getElementById('lbl-repPDF').textContent=L.btnPDF;
+  document.getElementById('lbl-installMsg').textContent=L.installMsg;
+  document.getElementById('recDesc').placeholder=L.descPH;
+  document.getElementById('currLbl').textContent=CURR_SYM[curr];
+  populateRepFilters();
+  refreshClientSelect();
+  render();
+}
+
+function switchPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if(name==='reports'){populateRepFilters();renderReports();}
+  if(name==='clients')renderClientList();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderCalendar(){
+  const grid=document.getElementById('calGrid');
+  const L=I18N[lang];
+  grid.innerHTML='';
+  L.dows.forEach(d=>{const el=document.createElement('div');el.className='cal-dow';el.textContent=d;grid.appendChild(el);});
+  document.getElementById('calMonth').textContent=`${L.months[viewMonth]} ${viewYear}`;
+  const first=new Date(viewYear,viewMonth,1).getDay();
+  const days=new Date(viewYear,viewMonth+1,0).getDate();
+  const prevDays=new Date(viewYear,viewMonth,0).getDate();
+  const td=today();
+  const mk=`${viewYear}-${p2(viewMonth+1)}`;
+  const mRecs=records.filter(r=>r.date.startsWith(mk));
+  for(let i=0;i<first;i++){const d=document.createElement('div');d.className='cal-day other-month';d.textContent=prevDays-first+1+i;grid.appendChild(d);}
+  for(let d=1;d<=days;d++){
+    const el=document.createElement('div');
+    const ds=`${viewYear}-${p2(viewMonth+1)}-${p2(d)}`;
+    let cls='cal-day';
+    if(ds===td)cls+=' today';
+    if(ds===selDate)cls+=' selected';
+    if(mRecs.some(r=>r.date===ds))cls+=' has-record';
+    el.className=cls;el.textContent=d;
+    el.onclick=()=>{selDate=ds;document.getElementById('recDate').value=ds;renderCalendar();document.getElementById('page-calendar').querySelector('.card:nth-child(2)').scrollIntoView({behavior:'smooth'});};
+    grid.appendChild(el);
+  }
+  const filled=first+days;const rem=filled%7===0?0:7-filled%7;
+  for(let i=1;i<=rem;i++){const el=document.createElement('div');el.className='cal-day other-month';el.textContent=i;grid.appendChild(el);}
+}
+
+function refreshClientSelect(){
+  const sel=document.getElementById('recClient');
+  const cur=sel.value;
+  sel.innerHTML=`<option value="">— ${T('noClient')} —</option>`;
+  clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;if(c.id===cur)o.selected=true;sel.appendChild(o);});
+}
+
+function addClient(){
+  const name=document.getElementById('newClientName').value.trim();
+  if(!name)return;
+  const color=document.getElementById('newClientColor').value;
+  clients.push({id:Date.now().toString(),name,color});
+  document.getElementById('newClientName').value='';
+  save();refreshClientSelect();renderClientList();populateRepFilters();
+}
+
+function deleteClient(id){
+  clients=clients.filter(c=>c.id!==id);
+  records=records.map(r=>r.clientId===id?{...r,clientId:''}:r);
+  save();refreshClientSelect();renderClientList();populateRepFilters();render();
+}
+
+function renderClientList(){
+  const el=document.getElementById('clientList');
+  if(!clients.length){el.innerHTML=`<div class="empty-state">${T('noClients')}</div>`;return;}
+  el.innerHTML='';
+  clients.forEach(c=>{
+    const item=document.createElement('div');item.className='client-item';
+    const totalH=records.filter(r=>r.clientId===c.id).reduce((s,r)=>s+calcHours(r.start,r.end),0);
+    item.innerHTML=`<div class="client-info"><div class="client-dot-lg" style="background:${c.color}"></div><div><div style="font-weight:500">${c.name}</div><div class="client-hours">${hhmm(totalH)} total</div></div></div><button class="btn-del" onclick="deleteClient('${c.id}')">×</button>`;
+    el.appendChild(item);
+  });
+}
+
+function updateCalc(){
+  const s=document.getElementById('recStart').value;
+  const e=document.getElementById('recEnd').value;
+  const rate=parseFloat(document.getElementById('recRate').value)||0;
+  const h=calcHours(s,e);
+  document.getElementById('calcHours').textContent=hhmm(h);
+  document.getElementById('calcAmount').textContent=fmtC(h*rate);
+}
+
+function renderRecords(){
+  const mk=`${viewYear}-${p2(viewMonth+1)}`;
+  const mRecs=records.filter(r=>r.date.startsWith(mk)).sort((a,b)=>a.date.localeCompare(b.date));
+  const el=document.getElementById('recordsList');
+  if(!mRecs.length){el.innerHTML=`<div class="empty-state">${T('noRec')}</div>`;updateStats();return;}
+  el.innerHTML='';
+  mRecs.forEach(r=>{
+    const h=calcHours(r.start,r.end);
+    const[y,m,d]=r.date.split('-');
+    const idx=records.indexOf(r);
+    const cname=clientName(r.clientId);
+    const ccolor=clientColor(r.clientId);
+    const cbg=r.clientId?ccolor+'22':'rgba(0,0,0,0.05)';
+    const ctxt=r.clientId?ccolor:'var(--text-muted)';
+    const item=document.createElement('div');item.className='rec-item';
+    item.innerHTML=`<div class="rec-left"><div class="rec-date">${d}/${m} · ${r.start}–${r.end}</div><div class="rec-meta" style="display:flex;gap:6px;align-items:center"><span class="badge">${hhmm(h)}</span><span class="client-chip" style="background:${cbg};color:${ctxt}"><span class="client-dot" style="background:${ccolor}"></span>${cname}</span></div>${r.desc?`<div class="rec-meta">${r.desc}</div>`:''}</div><div class="rec-right"><div class="rec-value">${fmtC(h*r.rate)}</div><button class="btn-del" onclick="delRecord(${idx})">×</button></div>`;
+    el.appendChild(item);
+  });
+  updateStats();
+}
+
+function updateStats(){
+  const mk=`${viewYear}-${p2(viewMonth+1)}`;
+  const mRecs=records.filter(r=>r.date.startsWith(mk));
+  let tH=0,tE=0;const days=new Set();
+  mRecs.forEach(r=>{const h=calcHours(r.start,r.end);tH+=h;tE+=h*r.rate;days.add(r.date);});
+  const mm=Math.round((tH%1)*60),hh=Math.floor(tH);
+  document.getElementById('statHours').textContent=`${p2(hh)}:${p2(mm)}`;
+  document.getElementById('statEarnings').textContent=fmtC(tE);
+  document.getElementById('statDays').textContent=days.size;
+  document.getElementById('statAvg').textContent=days.size?`${(tH/days.size).toFixed(1)}h`:'0h';
+  document.getElementById('currLbl').textContent=CURR_SYM[curr];
+}
+
+function delRecord(i){records.splice(i,1);save();render();}
+function render(){renderCalendar();renderRecords();}
+
+function populateRepFilters(){
+  const yr=document.getElementById('repYear');
+  const mo=document.getElementById('repMonth');
+  const rc=document.getElementById('repClient');
+  const curY=yr.value||String(viewYear);
+  const curM=mo.value!==''?mo.value:String(viewMonth);
+  const curC=rc.value||'';
+  yr.innerHTML='';
+  for(let y=2023;y<=2027;y++){const o=document.createElement('option');o.value=y;o.textContent=y;if(String(y)===curY)o.selected=true;yr.appendChild(o);}
+  mo.innerHTML='';
+  I18N[lang].months.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.substring(0,3);if(String(i)===curM)o.selected=true;mo.appendChild(o);});
+  document.getElementById('repPeriod').options[0].textContent=T('periodMonth');
+  document.getElementById('repPeriod').options[1].textContent=T('periodYear');
+  rc.innerHTML=`<option value="">${T('allClients')}</option>`;
+  clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;if(c.id===curC)o.selected=true;rc.appendChild(o);});
+}
+
+function getRepData(){
+  const yr=parseInt(document.getElementById('repYear').value)||viewYear;
+  const mo=parseInt(document.getElementById('repMonth').value);
+  const period=document.getElementById('repPeriod').value;
+  const cf=document.getElementById('repClient').value;
+  let recs=cf?records.filter(r=>r.clientId===cf):records;
+  if(period==='year'){recs=recs.filter(r=>r.date.startsWith(String(yr)));return{recs,period:'year',yr,mo};}
+  recs=recs.filter(r=>r.date.startsWith(`${yr}-${p2(mo+1)}`));
+  return{recs,period:'month',yr,mo};
+}
+
+function renderReports(){
+  const{recs,period,yr,mo}=getRepData();
+  let tH=0,tE=0;const days=new Set();
+  recs.forEach(r=>{const h=calcHours(r.start,r.end);tH+=h;tE+=h*r.rate;days.add(r.date);});
+  document.getElementById('repH').textContent=hhmm(tH);
+  document.getElementById('repE').textContent=fmtC(tE);
+  document.getElementById('repD').textContent=days.size;
+
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const gc=isDark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  const tc=isDark?'#aaa':'#888';
+  const baseOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10},autoSkip:true,maxTicksLimit:10}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10}}}}};
+
+  let labels=[],hData=[],eData=[];
+  if(period==='month'){
+    const dim=new Date(yr,mo+1,0).getDate();
+    for(let d=1;d<=dim;d++){
+      const ds=`${yr}-${p2(mo+1)}-${p2(d)}`;
+      const dr=recs.filter(r=>r.date===ds);
+      labels.push(String(d));
+      hData.push(parseFloat(dr.reduce((s,r)=>s+calcHours(r.start,r.end),0).toFixed(2)));
+      eData.push(parseFloat(dr.reduce((s,r)=>s+calcHours(r.start,r.end)*r.rate,0).toFixed(2)));
+    }
+  } else {
+    I18N[lang].months.forEach((m,i)=>{
+      const mr=recs.filter(r=>r.date.startsWith(`${yr}-${p2(i+1)}`));
+      labels.push(m.substring(0,3));
+      hData.push(parseFloat(mr.reduce((s,r)=>s+calcHours(r.start,r.end),0).toFixed(2)));
+      eData.push(parseFloat(mr.reduce((s,r)=>s+calcHours(r.start,r.end)*r.rate,0).toFixed(2)));
+    });
+  }
+
+  if(chartH)chartH.destroy();
+  chartH=new Chart(document.getElementById('chartHours'),{type:'bar',data:{labels,datasets:[{data:hData,backgroundColor:'#7c6fea',borderRadius:3,borderSkipped:false}]},options:baseOpts});
+  if(chartE)chartE.destroy();
+  chartE=new Chart(document.getElementById('chartEarnings'),{type:'bar',data:{labels,datasets:[{data:eData,backgroundColor:'#1D9E75',borderRadius:3,borderSkipped:false}]},options:baseOpts});
+
+  const cMap={};
+  recs.forEach(r=>{const k=r.clientId||'';const h=calcHours(r.start,r.end);if(!cMap[k])cMap[k]={h:0,e:0};cMap[k].h+=h;cMap[k].e+=h*r.rate;});
+  const cArr=Object.entries(cMap).sort((a,b)=>b[1].h-a[1].h);
+  const maxH=cArr.length?cArr[0][1].h:1;
+  const ctEl=document.getElementById('clientReportTable');
+  if(!cArr.length){ctEl.innerHTML=`<div class="empty-state">${T('noRec')}</div>`;}
+  else{
+    ctEl.innerHTML='';
+    cArr.forEach(([id,v])=>{
+      const c=clientById(id);
+      const color=c?c.color:'#888780';
+      const name=c?c.name:T('noClient');
+      const pct=Math.round((v.h/maxH)*100);
+      const row=document.createElement('div');row.className='client-rep-row';
+      row.innerHTML=`<div style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span><span style="color:var(--text-muted);margin-left:8px;white-space:nowrap">${hhmm(v.h)}</span></div><div class="bar-outer"><div class="bar-inner" style="width:${pct}%;background:${color}"></div></div></div><span style="color:var(--purple);font-weight:600;white-space:nowrap;font-size:13px;margin-left:6px">${fmtC(v.e)}</span>`;
+      ctEl.appendChild(row);
+    });
+  }
+
+  const dayMap={};
+  recs.forEach(r=>{const h=calcHours(r.start,r.end);if(!dayMap[r.date])dayMap[r.date]=0;dayMap[r.date]+=h;});
+  const topDays=Object.entries(dayMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const wEl=document.getElementById('topDaysWrap');
+  wEl.style.height=Math.max(120,topDays.length*36+50)+'px';
+  if(chartD)chartD.destroy();
+  chartD=new Chart(document.getElementById('chartTopDays'),{type:'bar',data:{labels:topDays.map(([d])=>{const[,m,dd]=d.split('-');return `${dd}/${m}`;}),datasets:[{data:topDays.map(([,h])=>parseFloat(h.toFixed(2))),backgroundColor:'#BA7517',borderRadius:3,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:10}}}}}});
+}
+
+document.getElementById('btnSave').onclick=()=>{
+  const date=document.getElementById('recDate').value;
+  if(!date)return;
+  records.push({date,start:document.getElementById('recStart').value,end:document.getElementById('recEnd').value,rate:parseFloat(document.getElementById('recRate').value)||0,clientId:document.getElementById('recClient').value,desc:document.getElementById('recDesc').value});
+  save();render();
+  document.getElementById('recDesc').value='';
+  document.querySelector('#page-calendar .card:nth-child(3)').scrollIntoView({behavior:'smooth'});
+};
+document.getElementById('prevMonth').onclick=()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--;}render();populateRepFilters();};
+document.getElementById('nextMonth').onclick=()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++;}render();populateRepFilters();};
+document.getElementById('recStart').oninput=updateCalc;
+document.getElementById('recEnd').oninput=updateCalc;
+document.getElementById('recRate').oninput=updateCalc;
+document.getElementById('currSel').onchange=e=>{curr=e.target.value;updateCalc();updateStats();};
+document.getElementById('langSel').onchange=e=>{lang=e.target.value;applyLang();};
+document.getElementById('repYear').onchange=()=>{if(document.getElementById('page-reports').classList.contains('active'))renderReports();};
+document.getElementById('repMonth').onchange=()=>{if(document.getElementById('page-reports').classList.contains('active'))renderReports();};
+document.getElementById('repPeriod').onchange=()=>{
+  document.getElementById('repMonth').style.display=document.getElementById('repPeriod').value==='year'?'none':'';
+  if(document.getElementById('page-reports').classList.contains('active'))renderReports();
+};
+document.getElementById('repClient').onchange=()=>{if(document.getElementById('page-reports').classList.contains('active'))renderReports();};
+
+function exportCSV(){
+  const mk=`${viewYear}-${p2(viewMonth+1)}`;
+  const rows=records.filter(r=>r.date.startsWith(mk));
+  let csv=`Data,Início,Fim,Horas,Cliente,Descrição,Taxa,Valor\n`;
+  rows.forEach(r=>{const h=calcHours(r.start,r.end);csv+=`${r.date},${r.start},${r.end},${hhmm(h)},"${clientName(r.clientId)}","${r.desc||''}",${r.rate},${(h*r.rate).toFixed(2)}\n`;});
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);a.download=`timetrack_${mk}.csv`;a.click();
+}
+function exportPDF(){alert('Para exportar em PDF, usa a função de impressão do browser (Partilhar → Imprimir).');}
+
+// PWA Install
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('btnInstall').onclick=async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  document.getElementById('installBanner').classList.remove('show');
+};
+window.addEventListener('appinstalled',()=>{document.getElementById('installBanner').classList.remove('show');});
+
+// Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+document.getElementById('recDate').value=selDate;
+viewMonth=new Date().getMonth();
+viewYear=new Date().getFullYear();
+refreshClientSelect();
+applyLang();
+</script>
+</body>
+</html>
