@@ -2,12 +2,16 @@
   "name": "TimeTrack - Registo de Horas",
   "short_name": "TimeTrack",
   "description": "Registo de horas de trabalho e gestão de clientes",
-  "start_url": "/index.html",
+
+  "start_url": "/timetrack-pwa/",
+  "scope": "/timetrack-pwa/",
+
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f5f4f0",
   "theme_color": "#7c6fea",
   "lang": "pt-BR",
+
   "icons": [
     {
       "src": "icons/icon-72.png",
@@ -52,15 +56,25 @@
       "purpose": "any maskable"
     }
   ],
+
   "categories": ["productivity", "business"],
+
   "screenshots": [],
+
   "shortcuts": [
     {
       "name": "Novo registo",
       "short_name": "Novo registo",
       "description": "Adicionar um novo registo de horas",
-      "url": "/index.html",
-      "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
+
+      "url": "/timetrack-pwa/",
+
+      "icons": [
+        {
+          "src": "icons/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
     }
   ]
 }
